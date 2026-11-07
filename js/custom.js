@@ -66,7 +66,27 @@
 
     $(document).ready(function() {
         // Target your .container, .wrapper, .post, etc.
-        $(".media").fitVids();
+        // The players carry data-src (set to src when they near the viewport, below), so FitVids must match on it.
+        $(".media").fitVids({ customSelector: 'iframe[data-src*="youtube.com"]' });
+
+        // Load embedded players only when they come within 300px of the viewport.
+        var players = document.querySelectorAll('iframe[data-src]');
+        var loadPlayer = function(frame) {
+            frame.setAttribute('src', frame.getAttribute('data-src'));
+        };
+        if ('IntersectionObserver' in window) {
+            var playerObserver = new IntersectionObserver(function(entries, observer) {
+                entries.forEach(function(entry) {
+                    if (entry.isIntersecting) {
+                        loadPlayer(entry.target);
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { rootMargin: '300px 0px' });
+            Array.prototype.forEach.call(players, function(frame) { playerObserver.observe(frame); });
+        } else {
+            Array.prototype.forEach.call(players, loadPlayer);
+        }
     });
 
     /* ==============================================
