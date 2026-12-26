@@ -6,6 +6,11 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "gh-pages"
 
+include:
+  - project: 'DroidOpsInc/launch-sequence'
+    ref: main
+    file: '/jobs/sast.yml'
+
 check:local-refs:
   image: node:26.7.0-trixie
   variables:
@@ -14,3 +19,16 @@ check:local-refs:
     - |
       if [ -n "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}" ]; then base=$CI_MERGE_REQUEST_DIFF_BASE_SHA; else base=$(git rev-parse HEAD^1); fi
       bash scripts/check-new-missing-refs.sh "$base"
+
+# Secret scan (Curiosity-Corp/overview#32): the shared launch-sequence job (gitleaks, with Semgrep report-only)
+# blocks on any secret. Merging here publishes the site.
+secret-scan:
+  extends: .sast:scan
+  stage: test
+  needs: []
+  variables:
+    GITLEAKS_STRICT: "true"
+    IMAGE_REGISTRY: harbor.focuscell.org
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "gh-pages"'
